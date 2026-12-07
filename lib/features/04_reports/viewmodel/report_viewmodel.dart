@@ -6,7 +6,7 @@ import '../../../shared/models/ui_state.dart';
 import '../data/report_sqlite_ds.dart';
 import '../repository/report_repository.dart';
 
-/// ViewModel untuk ringkasan dasbor dan laporan keuangan per periode (`YYYY-MM`).
+/// ViewModel untuk ringkasan dasbor dan laporan keuangan per bulan (`YYYY-MM`).
 class ReportViewModel extends ChangeNotifier {
   final ReportRepository _repository;
 
@@ -14,24 +14,24 @@ class ReportViewModel extends ChangeNotifier {
 
   UiState<DashboardSummary> _dashboardState = const UiState.initial();
   UiState<MonthlyReport> _monthlyReportState = const UiState.initial();
-  String _selectedPeriod = DateFormatter.toPeriod(DateTime.now());
+  String _selectedMonthKey = DateFormatter.toPeriod(DateTime.now());
 
   UiState<DashboardSummary> get dashboardState => _dashboardState;
   UiState<MonthlyReport> get monthlyReportState => _monthlyReportState;
-  String get selectedPeriod => _selectedPeriod;
+  String get selectedMonthKey => _selectedMonthKey;
 
   Future<void> loadDashboardSummary({
     required int accountId,
-    String? period,
+    String? monthKey,
   }) async {
-    final targetPeriod = period ?? DateFormatter.toPeriod(DateTime.now());
+    final targetMonthKey = monthKey ?? _selectedMonthKey;
     _dashboardState = UiState.loading(previousData: _dashboardState.data);
     notifyListeners();
 
     try {
       final summary = await _repository.getDashboardSummary(
         accountId: accountId,
-        period: targetPeriod,
+        monthKey: targetMonthKey,
       );
       _dashboardState = UiState.success(summary);
     } on AppException catch (e) {
@@ -50,9 +50,9 @@ class ReportViewModel extends ChangeNotifier {
 
   Future<void> loadMonthlyReport({
     required int accountId,
-    String? period,
+    String? monthKey,
   }) async {
-    if (period != null) _selectedPeriod = period;
+    if (monthKey != null) _selectedMonthKey = monthKey;
 
     _monthlyReportState = UiState.loading(
       previousData: _monthlyReportState.data,
@@ -62,7 +62,7 @@ class ReportViewModel extends ChangeNotifier {
     try {
       final report = await _repository.getMonthlyReport(
         accountId: accountId,
-        period: _selectedPeriod,
+        monthKey: _selectedMonthKey,
       );
       _monthlyReportState =
           (report.totalIncome == 0 && report.totalExpense == 0)

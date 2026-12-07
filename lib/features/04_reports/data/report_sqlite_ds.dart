@@ -9,7 +9,7 @@ import '../../02_transactions/data/category_model.dart';
 /// Ringkasan saldo dan arus kas bulanan untuk tampilan dasbor.
 class DashboardSummary {
   final int accountId;
-  final String period;
+  final String monthKey;
   final double currentBalance;
   final double monthlyIncome;
   final double monthlyExpense;
@@ -17,7 +17,7 @@ class DashboardSummary {
 
   const DashboardSummary({
     required this.accountId,
-    required this.period,
+    required this.monthKey,
     required this.currentBalance,
     required this.monthlyIncome,
     required this.monthlyExpense,
@@ -27,7 +27,7 @@ class DashboardSummary {
   double get monthlyNet => monthlyIncome - monthlyExpense;
 }
 
-/// Rincian total dan persentase per kategori pada satu periode (`YYYY-MM`).
+/// Rincian total dan persentase per kategori pada satu bulan (`YYYY-MM`).
 class CategoryBreakdown {
   final int categoryId;
   final String categoryName;
@@ -50,10 +50,10 @@ class CategoryBreakdown {
   });
 }
 
-/// Laporan keuangan lengkap untuk satu periode bulan (`YYYY-MM`).
+/// Laporan keuangan lengkap untuk satu bulan (`YYYY-MM`).
 class MonthlyReport {
   final int accountId;
-  final String period;
+  final String monthKey;
   final double totalIncome;
   final double totalExpense;
   final List<CategoryBreakdown> expenseByCategory;
@@ -61,7 +61,7 @@ class MonthlyReport {
 
   const MonthlyReport({
     required this.accountId,
-    required this.period,
+    required this.monthKey,
     required this.totalIncome,
     required this.totalExpense,
     required this.expenseByCategory,
@@ -81,15 +81,15 @@ class ReportSqliteDataSource {
 
   Future<DashboardSummary> getDashboardSummary({
     required int accountId,
-    required String period,
+    required String monthKey,
   }) async {
     try {
       final db = await _db;
       final startMs = DateFormatter.startOfPeriod(
-        period,
+        monthKey,
       ).millisecondsSinceEpoch;
       final endMs = DateFormatter.endOfPeriodExclusive(
-        period,
+        monthKey,
       ).millisecondsSinceEpoch;
 
       final rows = await db.rawQuery(
@@ -117,7 +117,7 @@ class ReportSqliteDataSource {
       final row = rows.first;
       return DashboardSummary(
         accountId: accountId,
-        period: period,
+        monthKey: monthKey,
         currentBalance: (row['current_balance'] as num?)?.toDouble() ?? 0.0,
         monthlyIncome: (row['monthly_income'] as num?)?.toDouble() ?? 0.0,
         monthlyExpense: (row['monthly_expense'] as num?)?.toDouble() ?? 0.0,
@@ -132,16 +132,16 @@ class ReportSqliteDataSource {
 
   Future<List<CategoryBreakdown>> getCategoryBreakdown({
     required int accountId,
-    required String period,
+    required String monthKey,
     required TransactionType type,
   }) async {
     try {
       final db = await _db;
       final startMs = DateFormatter.startOfPeriod(
-        period,
+        monthKey,
       ).millisecondsSinceEpoch;
       final endMs = DateFormatter.endOfPeriodExclusive(
-        period,
+        monthKey,
       ).millisecondsSinceEpoch;
 
       final rows = await db.rawQuery(

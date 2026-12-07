@@ -1,6 +1,6 @@
-/// Nama database, tabel, dan kolom SQLite agar konsisten di seluruh datasource.
+/// Nama database, tabel, dan kolom SQLite yang selaras dengan MySQL `manajemen_aplikasi_keuangan`.
 abstract final class DbConstants {
-  static const String databaseName = 'aplikasi_manajemen_keuangan.db';
+  static const String databaseName = 'manajemen_aplikasi_keuangan.db';
   static const int databaseVersion = 1;
 
   // Nama tabel
@@ -36,8 +36,8 @@ abstract final class DbConstants {
   static const String colTransactionNote = 'note';
   static const String colTransactionDate = 'transaction_date';
 
-  // Kolom tabel budgets (format periode: YYYY-MM)
+  // Kolom tabel budgets (format bulan: YYYY-MM)
   static const String colBudgetAmountLimit = 'amount_limit';
-  static const String colBudgetPeriod = 'period';
+  static const String colBudgetMonthKey = 'month_key';
   static const String colBudgetNote = 'note';
 }

@@ -70,7 +70,7 @@ void main() {
       expect(formatted, contains('250.000'));
     });
 
-    test('DateFormatter memvalidasi format periode YYYY-MM dan batas bulan', () {
+    test('DateFormatter memvalidasi format bulan YYYY-MM dan batas bulan', () {
       expect(DateFormatter.toPeriod(DateTime(2026, 5, 19)), '2026-05');
       expect(DateFormatter.startOfPeriod('2026-12'), DateTime(2026, 12, 1));
       expect(
@@ -139,7 +139,7 @@ void main() {
   });
 
   group('Transactions, Categories & Validation', () {
-    test('Mendukung CRUD, filter periode YYYY-MM, dan validasi nominal > 0', () async {
+    test('Mendukung CRUD, filter monthKey YYYY-MM, dan validasi nominal > 0', () async {
       final account = await accountRepo.getActiveAccount();
       final expenseCats = await transactionRepo.getCategories(
         type: TransactionType.expense,
@@ -148,7 +148,6 @@ void main() {
         type: TransactionType.income,
       );
 
-      // Nominal <= 0 ditolak
       expect(
         () => transactionRepo.createTransaction(
           accountId: account.id!,
@@ -161,7 +160,6 @@ void main() {
         throwsA(isA<ValidationException>()),
       );
 
-      // Kategori tidak cocok dengan tipe transaksi ditolak
       expect(
         () => transactionRepo.createTransaction(
           accountId: account.id!,
@@ -198,7 +196,7 @@ void main() {
 
       final decTransactions = await transactionRepo.getTransactions(
         accountId: account.id!,
-        period: '2026-12',
+        monthKey: '2026-12',
         searchQuery: 'padang',
       );
       expect(decTransactions, hasLength(1));
@@ -207,7 +205,6 @@ void main() {
       await transactionRepo.updateTransaction(foodTx.copyWith(amount: 100000));
       expect(await accountRepo.getCurrentBalance(account.id!), 4900000);
 
-      // Menghapus kategori yang masih dipakai transaksi ditolak oleh FOREIGN KEY RESTRICT
       expect(
         () => transactionRepo.deleteCategory(incomeCats.first.id!),
         throwsA(isA<ValidationException>()),
@@ -219,7 +216,7 @@ void main() {
   });
 
   group('Budgets & Reports Aggregation (YYYY-MM)', () {
-    test('Melacak progres anggaran dan agregasi laporan bulanan', () async {
+    test('Melacak progres anggaran, unique (category_id, month_key), dan laporan', () async {
       final account = await accountRepo.getActiveAccount();
       final foodCat = (await transactionRepo.getCategories(
         type: TransactionType.expense,
@@ -232,7 +229,7 @@ void main() {
         accountId: account.id!,
         categoryId: foodCat.id!,
         amountLimit: 500000,
-        period: '2026-12',
+        monthKey: '2026-12',
       );
 
       expect(
@@ -240,9 +237,14 @@ void main() {
           accountId: account.id!,
           categoryId: foodCat.id!,
           amountLimit: 600000,
-          period: '2026-12',
+          monthKey: '2026-12',
         ),
         throwsA(isA<DuplicateDataException>()),
+      );
+
+      expect(
+        () => transactionRepo.deleteCategory(foodCat.id!),
+        throwsA(isA<ValidationException>()),
       );
 
       await transactionRepo.createTransaction(
@@ -272,7 +274,7 @@ void main() {
 
       final budgets = await budgetRepo.getBudgetsWithProgress(
         accountId: account.id!,
-        period: '2026-12',
+        monthKey: '2026-12',
       );
       expect(budgets, hasLength(1));
       expect(budgets.first.spentAmount, 450000);
@@ -282,7 +284,7 @@ void main() {
 
       final summary = await reportRepo.getDashboardSummary(
         accountId: account.id!,
-        period: '2026-12',
+        monthKey: '2026-12',
       );
       expect(summary.currentBalance, 2350000);
       expect(summary.monthlyIncome, 3000000);
@@ -292,7 +294,7 @@ void main() {
 
       final report = await reportRepo.getMonthlyReport(
         accountId: account.id!,
-        period: '2026-12',
+        monthKey: '2026-12',
       );
       expect(report.expenseByCategory, hasLength(1));
       expect(report.expenseByCategory.first.percentage, closeTo(100.0, 0.01));
@@ -329,13 +331,13 @@ void main() {
         accountId: accountId,
         categoryId: expenseCat.id!,
         amountLimit: 100000,
-        period: '2026-12',
+        monthKey: '2026-12',
       );
       expect(budgetVm.budgets.first.isExceeded, isTrue);
 
       await reportVm.loadMonthlyReport(
         accountId: accountId,
-        period: '2026-12',
+        monthKey: '2026-12',
       );
       expect(reportVm.monthlyReportState.isSuccess, isTrue);
       expect(reportVm.monthlyReportState.data?.totalExpense, 120000);

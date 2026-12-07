@@ -52,7 +52,7 @@ class TransactionRepository {
 
   Future<List<TransactionModel>> getTransactions({
     required int accountId,
-    String? period,
+    String? monthKey,
     TransactionType? type,
     int? categoryId,
     String? searchQuery,
@@ -60,9 +60,9 @@ class TransactionRepository {
     DateTime? startDate;
     DateTime? endDateExclusive;
 
-    if (period != null) {
-      startDate = DateFormatter.startOfPeriod(period);
-      endDateExclusive = DateFormatter.endOfPeriodExclusive(period);
+    if (monthKey != null) {
+      startDate = DateFormatter.startOfPeriod(monthKey);
+      endDateExclusive = DateFormatter.endOfPeriodExclusive(monthKey);
     }
 
     return _dataSource.getTransactions(

@@ -14,12 +14,12 @@ class BudgetRepository {
 
   Future<List<BudgetProgressModel>> getBudgetsWithProgress({
     required int accountId,
-    required String period,
+    required String monthKey,
   }) {
-    DateFormatter.parsePeriod(period);
+    DateFormatter.parsePeriod(monthKey);
     return _budgetDataSource.getBudgetsWithProgress(
       accountId: accountId,
-      period: period.trim(),
+      monthKey: monthKey.trim(),
     );
   }
 
@@ -28,10 +28,10 @@ class BudgetRepository {
     required int accountId,
     required int categoryId,
     required double amountLimit,
-    required String period,
+    required String monthKey,
     String? note,
   }) async {
-    DateFormatter.parsePeriod(period);
+    DateFormatter.parsePeriod(monthKey);
     if (amountLimit <= 0) {
       throw const ValidationException('Batas anggaran harus lebih dari 0.');
     }
@@ -47,7 +47,7 @@ class BudgetRepository {
     }
 
     final now = DateTime.now();
-    final trimmedPeriod = period.trim();
+    final trimmedMonthKey = monthKey.trim();
     final trimmedNote = note?.trim();
     final cleanNote =
         trimmedNote == null || trimmedNote.isEmpty ? null : trimmedNote;
@@ -62,7 +62,7 @@ class BudgetRepository {
           accountId: accountId,
           categoryId: categoryId,
           amountLimit: amountLimit,
-          period: trimmedPeriod,
+          monthKey: trimmedMonthKey,
           note: cleanNote,
           clearNote: cleanNote == null,
           updatedAt: now,
@@ -75,7 +75,7 @@ class BudgetRepository {
         accountId: accountId,
         categoryId: categoryId,
         amountLimit: amountLimit,
-        period: trimmedPeriod,
+        monthKey: trimmedMonthKey,
         note: cleanNote,
         createdAt: now,
         updatedAt: now,

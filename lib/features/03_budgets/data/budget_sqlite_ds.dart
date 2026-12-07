@@ -6,7 +6,7 @@ import '../../../core/error/app_exception.dart';
 import '../../../core/utils/date_formatter.dart';
 import 'budget_model.dart';
 
-/// DataSource SQLite untuk anggaran bulanan (`YYYY-MM`) dan progres pengeluaran.
+/// DataSource SQLite untuk anggaran bulanan (`month_key` `YYYY-MM`).
 class BudgetSqliteDataSource {
   final AppDatabase _appDatabase;
 
@@ -22,7 +22,7 @@ class BudgetSqliteDataSource {
     } on DatabaseException catch (e) {
       if (e.isUniqueConstraintError()) {
         throw DuplicateDataException(
-          'Anggaran untuk kategori ini pada periode ${budget.period} sudah ada.',
+          'Anggaran untuk kategori ini pada bulan ${budget.monthKey} sudah ada.',
           cause: e,
         );
       }
@@ -60,7 +60,7 @@ class BudgetSqliteDataSource {
     } on DatabaseException catch (e) {
       if (e.isUniqueConstraintError()) {
         throw DuplicateDataException(
-          'Anggaran untuk kategori ini pada periode ${budget.period} sudah ada.',
+          'Anggaran untuk kategori ini pada bulan ${budget.monthKey} sudah ada.',
           cause: e,
         );
       }
@@ -109,15 +109,15 @@ class BudgetSqliteDataSource {
 
   Future<List<BudgetProgressModel>> getBudgetsWithProgress({
     required int accountId,
-    required String period,
+    required String monthKey,
   }) async {
     try {
       final db = await _db;
       final startMs = DateFormatter.startOfPeriod(
-        period,
+        monthKey,
       ).millisecondsSinceEpoch;
       final endMs = DateFormatter.endOfPeriodExclusive(
-        period,
+        monthKey,
       ).millisecondsSinceEpoch;
 
       final rows = await db.rawQuery(
@@ -138,11 +138,11 @@ class BudgetSqliteDataSource {
           AND t.${DbConstants.colTransactionDate} >= ?
           AND t.${DbConstants.colTransactionDate} < ?
         WHERE b.${DbConstants.colAccountId} = ?
-          AND b.${DbConstants.colBudgetPeriod} = ?
+          AND b.${DbConstants.colBudgetMonthKey} = ?
         GROUP BY b.${DbConstants.colId}
         ORDER BY c.${DbConstants.colCategoryName} ASC
         ''',
-        [startMs, endMs, accountId, period],
+        [startMs, endMs, accountId, monthKey],
       );
 
       return rows

@@ -15,12 +15,12 @@ class BudgetViewModel extends ChangeNotifier {
   UiState<List<BudgetProgressModel>> _budgetsState = const UiState.initial();
   String? _actionError;
   int? _activeAccountId;
-  String _selectedPeriod = DateFormatter.toPeriod(DateTime.now());
+  String _selectedMonthKey = DateFormatter.toPeriod(DateTime.now());
 
   UiState<List<BudgetProgressModel>> get budgetsState => _budgetsState;
   List<BudgetProgressModel> get budgets => _budgetsState.data ?? const [];
   String? get actionError => _actionError;
-  String get selectedPeriod => _selectedPeriod;
+  String get selectedMonthKey => _selectedMonthKey;
 
   double get totalLimit =>
       budgets.fold(0.0, (sum, item) => sum + item.budget.amountLimit);
@@ -28,9 +28,9 @@ class BudgetViewModel extends ChangeNotifier {
   double get totalSpent =>
       budgets.fold(0.0, (sum, item) => sum + item.spentAmount);
 
-  Future<void> loadBudgets({required int accountId, String? period}) async {
+  Future<void> loadBudgets({required int accountId, String? monthKey}) async {
     _activeAccountId = accountId;
-    if (period != null) _selectedPeriod = period;
+    if (monthKey != null) _selectedMonthKey = monthKey;
 
     _budgetsState = UiState.loading(previousData: _budgetsState.data);
     _actionError = null;
@@ -39,7 +39,7 @@ class BudgetViewModel extends ChangeNotifier {
     try {
       final items = await _repository.getBudgetsWithProgress(
         accountId: accountId,
-        period: _selectedPeriod,
+        monthKey: _selectedMonthKey,
       );
       _budgetsState = items.isEmpty
           ? const UiState.empty(data: [])
@@ -63,7 +63,7 @@ class BudgetViewModel extends ChangeNotifier {
     required int accountId,
     required int categoryId,
     required double amountLimit,
-    required String period,
+    required String monthKey,
     String? note,
   }) async {
     _actionError = null;
@@ -73,10 +73,10 @@ class BudgetViewModel extends ChangeNotifier {
         accountId: accountId,
         categoryId: categoryId,
         amountLimit: amountLimit,
-        period: period,
+        monthKey: monthKey,
         note: note,
       );
-      await loadBudgets(accountId: accountId, period: period);
+      await loadBudgets(accountId: accountId, monthKey: monthKey);
       return true;
     } on AppException catch (e) {
       _actionError = e.message;
@@ -92,7 +92,7 @@ class BudgetViewModel extends ChangeNotifier {
       if (_activeAccountId != null) {
         await loadBudgets(
           accountId: _activeAccountId!,
-          period: _selectedPeriod,
+          monthKey: _selectedMonthKey,
         );
       }
       return true;
