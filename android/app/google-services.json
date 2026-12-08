@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "26381266121",
+    "project_id": "kasku-app-95652",
+    "storage_bucket": "kasku-app-95652.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:26381266121:android:e0f5972866bb5147213118",
+        "android_client_info": {
+          "package_name": "com.example.aplikasi_manajemen_keuangan"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCSoCPltskeCbRjgBN0c8CM_uHRFvun_DA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
