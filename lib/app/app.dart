@@ -24,7 +24,7 @@ import '../features/04_reports/view/monthly_report_view.dart';
 import '../features/04_reports/viewmodel/report_viewmodel.dart';
 import 'routes.dart';
 
-/// Root widget aplikasi dengan dependency injection Provider dan navigasi utama.
+
 class FinanceApp extends StatelessWidget {
   final AppDatabase? database;
   final ThemePreferences? preferences;
@@ -65,8 +65,8 @@ class FinanceApp extends StatelessWidget {
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
             themeMode: accountVm.themeMode,
+            initialRoute: AppRoutes.login,
             onGenerateRoute: AppRoutes.onGenerateRoute,
-            home: const _HomeShell(),
           );
         },
       ),
@@ -74,14 +74,14 @@ class FinanceApp extends StatelessWidget {
   }
 }
 
-class _HomeShell extends StatefulWidget {
-  const _HomeShell();
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
 
   @override
-  State<_HomeShell> createState() => _HomeShellState();
+  State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<_HomeShell> {
+class _HomeShellState extends State<HomeShell> {
   int _selectedIndex = 0;
   int? _loadedAccountId;
 

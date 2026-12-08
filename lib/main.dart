@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
-
+import 'dart:io';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'app/app.dart';
 import 'core/constants/db_constants.dart';
 import 'core/database/app_database.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 
 /// Memastikan koneksi SQLite terbuka, foreign key aktif, dan tabel seed tersedia.
 Future<String> verifyDatabaseConnection(AppDatabase appDb) async {
@@ -22,13 +25,14 @@ Future<String> verifyDatabaseConnection(AppDatabase appDb) async {
       'akun=$totalAccounts, kategori=$totalCategories)';
 }
 
-Future<void> main() async {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  try {
-    final status = await verifyDatabaseConnection(AppDatabase.instance);
-    debugPrint(status);
-  } catch (e) {
-    debugPrint('Gagal terhubung ke SQLite: $e');
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+  if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
   }
   runApp(const FinanceApp());
 }
