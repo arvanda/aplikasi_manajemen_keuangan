@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -10,7 +11,6 @@ import '../../02_transactions/viewmodel/transaction_viewmodel.dart';
 import '../data/budget_model.dart';
 import '../viewmodel/budget_viewmodel.dart';
 
-/// Form tambah atau ubah batas anggaran bulanan (`YYYY-MM`).
 class BudgetFormView extends StatefulWidget {
   final BudgetProgressModel? existingBudget;
 
@@ -31,10 +31,81 @@ class _BudgetFormViewState extends State<BudgetFormView> {
 
   bool get _isEditing => widget.existingBudget != null;
 
+  // Kategori sementara hanya untuk melihat tampilan dropdown.
+  // ID negatif tidak boleh disimpan ke database.
+  static final List<CategoryModel> _previewCategories = [
+    CategoryModel(
+      id: -1,
+      name: 'Makanan & Minuman',
+      type: TransactionType.expense,
+      iconName: 'restaurant',
+      colorHex: 0xFFE89B45,
+      createdAt: DateTime(2026),
+    ),
+    CategoryModel(
+      id: -2,
+      name: 'Transportasi',
+      type: TransactionType.expense,
+      iconName: 'directions_car',
+      colorHex: 0xFF5596D1,
+      createdAt: DateTime(2026),
+    ),
+    CategoryModel(
+      id: -3,
+      name: 'Belanja',
+      type: TransactionType.expense,
+      iconName: 'shopping_bag',
+      colorHex: 0xFFB77ACD,
+      createdAt: DateTime(2026),
+    ),
+    CategoryModel(
+      id: -4,
+      name: 'Tagihan & Utilitas',
+      type: TransactionType.expense,
+      iconName: 'receipt',
+      colorHex: 0xFF6C9C91,
+      createdAt: DateTime(2026),
+    ),
+    CategoryModel(
+      id: -5,
+      name: 'Kesehatan',
+      type: TransactionType.expense,
+      iconName: 'medical_services',
+      colorHex: 0xFFE47777,
+      createdAt: DateTime(2026),
+    ),
+    CategoryModel(
+      id: -6,
+      name: 'Pendidikan',
+      type: TransactionType.expense,
+      iconName: 'school',
+      colorHex: 0xFF7186C8,
+      createdAt: DateTime(2026),
+    ),
+    CategoryModel(
+      id: -7,
+      name: 'Hiburan',
+      type: TransactionType.expense,
+      iconName: 'movie',
+      colorHex: 0xFFCE8BBA,
+      createdAt: DateTime(2026),
+    ),
+    CategoryModel(
+      id: -8,
+      name: 'Lainnya',
+      type: TransactionType.expense,
+      iconName: 'category',
+      colorHex: 0xFF87949D,
+      createdAt: DateTime(2026),
+    ),
+  ];
+
   @override
   void initState() {
     super.initState();
+
     final existing = widget.existingBudget?.budget;
+
     if (existing != null) {
       _selectedCategoryId = existing.categoryId;
       _limitController.text = existing.amountLimit.toStringAsFixed(0);
@@ -43,8 +114,11 @@ class _BudgetFormViewState extends State<BudgetFormView> {
     } else {
       _selectedMonth = DateTime.now();
     }
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<TransactionViewModel>().loadCategories();
+      if (mounted) {
+        context.read<TransactionViewModel>().loadCategories();
+      }
     });
   }
 
@@ -57,6 +131,20 @@ class _BudgetFormViewState extends State<BudgetFormView> {
 
   String get _monthKey => DateFormatter.toPeriod(_selectedMonth);
 
+  List<CategoryModel> _getAvailableCategories(
+    List<CategoryModel> realCategories,
+  ) {
+    if (realCategories.isNotEmpty) {
+      return realCategories;
+    }
+
+    return _previewCategories;
+  }
+
+  bool get _isPreviewMode {
+    return _selectedCategoryId != null && _selectedCategoryId! < 0;
+  }
+
   void _changeMonth(int delta) {
     setState(() {
       _selectedMonth = DateTime(
@@ -66,21 +154,71 @@ class _BudgetFormViewState extends State<BudgetFormView> {
     });
   }
 
+  IconData _getCategoryIcon(String name) {
+    switch (name) {
+      case 'restaurant':
+        return Icons.restaurant_outlined;
+      case 'directions_car':
+        return Icons.directions_car_outlined;
+      case 'shopping_bag':
+        return Icons.shopping_bag_outlined;
+      case 'receipt':
+        return Icons.receipt_long_outlined;
+      case 'medical_services':
+        return Icons.medical_services_outlined;
+      case 'school':
+        return Icons.school_outlined;
+      case 'movie':
+        return Icons.movie_outlined;
+      default:
+        return Icons.category_outlined;
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+
+    if (_selectedCategoryId == null) return;
+
+    // Kategori contoh hanya boleh digunakan untuk pratinjau.
+    if (_isPreviewMode) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Kategori contoh hanya untuk melihat tampilan. '
+            'Penyimpanan menunggu database kategori aktif.',
+          ),
+        ),
+      );
+      return;
+    }
+
     final accountId = context.read<AccountViewModel>().activeAccount?.id;
-    if (accountId == null || _selectedCategoryId == null) return;
+
+    if (accountId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Akun aktif belum tersedia.'),
+        ),
+      );
+      return;
+    }
 
     final limit = CurrencyFormatter.tryParse(_limitController.text) ?? 0;
+
     if (limit <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Batas anggaran harus lebih dari 0.')),
+        const SnackBar(
+          content: Text('Batas anggaran harus lebih dari 0.'),
+        ),
       );
       return;
     }
 
     setState(() => _isSaving = true);
+
     final budgetVm = context.read<BudgetViewModel>();
+
     final ok = await budgetVm.saveBudget(
       id: widget.existingBudget?.budget.id,
       accountId: accountId,
@@ -91,6 +229,7 @@ class _BudgetFormViewState extends State<BudgetFormView> {
     );
 
     if (!mounted) return;
+
     setState(() => _isSaving = false);
 
     if (ok) {
@@ -98,7 +237,9 @@ class _BudgetFormViewState extends State<BudgetFormView> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(budgetVm.actionError ?? 'Gagal menyimpan anggaran.'),
+          content: Text(
+            budgetVm.actionError ?? 'Gagal menyimpan anggaran.',
+          ),
         ),
       );
     }
@@ -106,17 +247,29 @@ class _BudgetFormViewState extends State<BudgetFormView> {
 
   @override
   Widget build(BuildContext context) {
-    final categories = context.watch<TransactionViewModel>().categoriesByType(
-      TransactionType.expense,
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    final realCategories = context
+        .watch<TransactionViewModel>()
+        .categoriesByType(TransactionType.expense);
+
+    final categories = _getAvailableCategories(realCategories);
+
+    final selectedCategoryExists = categories.any(
+      (category) => category.id == _selectedCategoryId,
     );
-    if (categories.isNotEmpty &&
-        !categories.any((c) => c.id == _selectedCategoryId)) {
-      _selectedCategoryId = categories.first.id;
-    }
+
+    final effectiveCategoryId = selectedCategoryExists
+        ? _selectedCategoryId
+        : categories.firstOrNull?.id;
+
+    final isPreview = realCategories.isEmpty;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(_isEditing ? 'Ubah Anggaran' : 'Tambah Anggaran'),
+        centerTitle: false,
       ),
       body: LoadingOverlay(
         isLoading: _isSaving,
@@ -125,77 +278,244 @@ class _BudgetFormViewState extends State<BudgetFormView> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      IconButton(
-                        onPressed: () => _changeMonth(-1),
-                        icon: const Icon(Icons.chevron_left),
-                      ),
-                      Text(
-                        '${DateFormatter.formatPeriodLabel(_monthKey)} ($_monthKey)',
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      IconButton(
-                        onPressed: () => _changeMonth(1),
-                        icon: const Icon(Icons.chevron_right),
-                      ),
-                    ],
-                  ),
+              // Header
+              Text(
+                _isEditing ? 'Perbarui Anggaran' : 'Atur Anggaranmu',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 6),
+              Text(
+                'Tentukan batas pengeluaran agar keuanganmu '
+                'lebih terencana.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // Periode anggaran
+              _sectionTitle('Periode Anggaran'),
+              const SizedBox(height: 10),
+
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: colorScheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: colorScheme.outlineVariant,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => _changeMonth(-1),
+                      icon: const Icon(Icons.chevron_left),
+                    ),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Text(
+                            DateFormatter.formatPeriodLabel(_monthKey),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            _monthKey,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => _changeMonth(1),
+                      icon: const Icon(Icons.chevron_right),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              // Kategori
+              _sectionTitle('Kategori Pengeluaran'),
+              const SizedBox(height: 10),
+
               DropdownButtonFormField<int>(
-                initialValue: _selectedCategoryId,
-                decoration: const InputDecoration(
-                  labelText: 'Kategori Pengeluaran',
+                key: ValueKey(effectiveCategoryId),
+                initialValue: effectiveCategoryId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  hintText: 'Pilih kategori',
+                  prefixIcon: const Icon(Icons.category_outlined),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
-                items: categories
-                    .map(
-                      (c) => DropdownMenuItem(value: c.id, child: Text(c.name)),
-                    )
-                    .toList(),
-                onChanged: (value) =>
-                    setState(() => _selectedCategoryId = value),
-                validator: (v) => v == null ? 'Pilih kategori' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _limitController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Batas Anggaran (Rp)',
-                ),
-                validator: (v) {
-                  final parsed = CurrencyFormatter.tryParse(v ?? '');
-                  if (parsed == null || parsed <= 0) {
-                    return 'Batas anggaran harus lebih dari 0';
-                  }
+                items: categories.map((category) {
+                  final categoryColor = Color(category.colorHex);
+
+                  return DropdownMenuItem<int>(
+                    value: category.id,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: categoryColor.withValues(alpha: 0.13),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            _getCategoryIcon(category.iconName),
+                            color: categoryColor,
+                            size: 19,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            category.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _selectedCategoryId = value;
+                  });
+                },
+                validator: (value) {
+                  if (value == null) return 'Pilih kategori pengeluaran';
                   return null;
                 },
               ),
-              const SizedBox(height: 12),
+
+              if (isPreview) ...[
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      size: 16,
+                      color: colorScheme.tertiary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Kategori contoh untuk pratinjau tampilan. '
+                        'Belum terhubung dengan database.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.tertiary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+
+              const SizedBox(height: 24),
+
+              // Nominal anggaran
+              _sectionTitle('Batas Anggaran'),
+              const SizedBox(height: 10),
+
+              TextFormField(
+                controller: _limitController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.payments_outlined),
+                  prefixText: 'Rp ',
+                  hintText: 'Contoh: 500000',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                validator: (value) {
+                  final parsed = CurrencyFormatter.tryParse(value ?? '');
+
+                  if (parsed == null || parsed <= 0) {
+                    return 'Masukkan batas anggaran lebih dari 0';
+                  }
+
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 24),
+
+              // Catatan
+              _sectionTitle('Catatan'),
+              const SizedBox(height: 10),
+
               TextFormField(
                 controller: _noteController,
-                maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Catatan (Opsional)',
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: 'Tambahkan catatan jika diperlukan...',
+                  alignLabelWithHint: true,
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.only(bottom: 42),
+                    child: Icon(Icons.notes_outlined),
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
               ),
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: _submit,
-                child: Text(_isEditing ? 'Simpan Perubahan' : 'Simpan Anggaran'),
+
+              const SizedBox(height: 28),
+
+              // Tombol simpan
+              SizedBox(
+                height: 52,
+                child: FilledButton.icon(
+                  onPressed: _isSaving ? null : _submit,
+                  icon: Icon(
+                    _isEditing ? Icons.save_outlined : Icons.add,
+                  ),
+                  label: Text(
+                    _isEditing ? 'Simpan Perubahan' : 'Simpan Anggaran',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  style: FilledButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
               ),
+
+              const SizedBox(height: 16),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title) {
+    return Text(
+      title,
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+        fontWeight: FontWeight.bold,
       ),
     );
   }
