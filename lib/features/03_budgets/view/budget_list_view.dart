@@ -23,6 +23,30 @@ class BudgetListView extends StatefulWidget {
 class _BudgetListViewState extends State<BudgetListView> {
   DateTime _selectedMonth = DateTime.now();
 
+  static const List<String> _monthNames = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+
+  List<int> get _availableYears {
+    final currentYear = DateTime.now().year;
+
+    return List.generate(
+      16,
+      (index) => currentYear - 10 + index,
+    );
+  }
+
   String get _monthKey => DateFormatter.toPeriod(_selectedMonth);
 
   Future<void> _reload() async {
@@ -36,11 +60,11 @@ class _BudgetListViewState extends State<BudgetListView> {
     );
   }
 
-  void _changeMonth(int delta) {
+  void _changePeriod({int? month, int? year}) {
     setState(() {
       _selectedMonth = DateTime(
-        _selectedMonth.year,
-        _selectedMonth.month + delta,
+        year ?? _selectedMonth.year,
+        month ?? _selectedMonth.month,
       );
     });
 
@@ -88,6 +112,135 @@ class _BudgetListViewState extends State<BudgetListView> {
     return Icons.category_outlined;
   }
 
+  Widget _buildPeriodSelector(
+    ThemeData theme,
+    ColorScheme colorScheme,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: colorScheme.outlineVariant,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Periode Anggaran',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            Row(
+              children: [
+                // Dropdown bulan
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Bulan',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: colorScheme.outlineVariant,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<int>(
+                            value: _selectedMonth.month,
+                            isExpanded: true,
+                            items: List.generate(
+                              _monthNames.length,
+                              (index) {
+                                return DropdownMenuItem<int>(
+                                  value: index + 1,
+                                  child: Text(_monthNames[index]),
+                                );
+                              },
+                            ),
+                            onChanged: (value) {
+                              if (value != null) {
+                                _changePeriod(month: value);
+                              }
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(width: 12),
+
+                // Dropdown tahun
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Tahun',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: colorScheme.outlineVariant,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<int>(
+                            value: _selectedMonth.year,
+                            isExpanded: true,
+                            items: _availableYears.map((year) {
+                              return DropdownMenuItem<int>(
+                                value: year,
+                                child: Text(year.toString()),
+                              );
+                            }).toList(),
+                            onChanged: (value) {
+                              if (value != null) {
+                                _changePeriod(year: value);
+                              }
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<BudgetViewModel>();
@@ -102,53 +255,8 @@ class _BudgetListViewState extends State<BudgetListView> {
       backgroundColor: theme.scaffoldBackgroundColor,
       body: Column(
         children: [
-          // Pemilihan bulan
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 6,
-              ),
-              decoration: BoxDecoration(
-                color: colorScheme.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: colorScheme.outlineVariant,
-                ),
-              ),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () => _changeMonth(-1),
-                    icon: const Icon(Icons.chevron_left),
-                  ),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Text(
-                          DateFormatter.formatPeriodLabel(_monthKey),
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          'Periode Anggaran',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => _changeMonth(1),
-                    icon: const Icon(Icons.chevron_right),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          // Pemilihan bulan dan tahun
+          _buildPeriodSelector(theme, colorScheme),
 
           // Isi halaman
           Expanded(
