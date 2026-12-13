@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -30,6 +29,27 @@ class _BudgetFormViewState extends State<BudgetFormView> {
   bool _isSaving = false;
 
   bool get _isEditing => widget.existingBudget != null;
+
+  static const List<String> _monthNames = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+
+  List<int> get _availableYears {
+    final currentYear = DateTime.now().year;
+
+    return List.generate(16, (index) => currentYear - 10 + index);
+  }
 
   // Kategori sementara hanya untuk melihat tampilan dropdown.
   // ID negatif tidak boleh disimpan ke database.
@@ -145,11 +165,11 @@ class _BudgetFormViewState extends State<BudgetFormView> {
     return _selectedCategoryId != null && _selectedCategoryId! < 0;
   }
 
-  void _changeMonth(int delta) {
+  void _changePeriod({int? month, int? year}) {
     setState(() {
       _selectedMonth = DateTime(
-        _selectedMonth.year,
-        _selectedMonth.month + delta,
+        year ?? _selectedMonth.year,
+        month ?? _selectedMonth.month,
       );
     });
   }
@@ -197,9 +217,7 @@ class _BudgetFormViewState extends State<BudgetFormView> {
 
     if (accountId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Akun aktif belum tersedia.'),
-        ),
+        const SnackBar(content: Text('Akun aktif belum tersedia.')),
       );
       return;
     }
@@ -208,9 +226,7 @@ class _BudgetFormViewState extends State<BudgetFormView> {
 
     if (limit <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Batas anggaran harus lebih dari 0.'),
-        ),
+        const SnackBar(content: Text('Batas anggaran harus lebih dari 0.')),
       );
       return;
     }
@@ -237,12 +253,128 @@ class _BudgetFormViewState extends State<BudgetFormView> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            budgetVm.actionError ?? 'Gagal menyimpan anggaran.',
-          ),
+          content: Text(budgetVm.actionError ?? 'Gagal menyimpan anggaran.'),
         ),
       );
     }
+  }
+
+  Widget _buildPeriodSelector(ThemeData theme, ColorScheme colorScheme) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Pilih Bulan dan Tahun',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Bulan',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    DropdownButtonFormField<int>(
+                      initialValue: _selectedMonth.month,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      items: List.generate(
+                        _monthNames.length,
+                        (index) => DropdownMenuItem(
+                          value: index + 1,
+                          child: Text(_monthNames[index]),
+                        ),
+                      ),
+                      onChanged: (value) {
+                        if (value != null) {
+                          _changePeriod(month: value);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Tahun',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    DropdownButtonFormField<int>(
+                      initialValue:
+                          _availableYears.contains(_selectedMonth.year)
+                          ? _selectedMonth.year
+                          : null,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      hint: const Text('Tahun'),
+                      items: _availableYears.map((year) {
+                        return DropdownMenuItem(
+                          value: year,
+                          child: Text('$year'),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          _changePeriod(year: value);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Periode: $_monthKey',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -278,7 +410,6 @@ class _BudgetFormViewState extends State<BudgetFormView> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              // Header
               Text(
                 _isEditing ? 'Perbarui Anggaran' : 'Atur Anggaranmu',
                 style: theme.textTheme.headlineSmall?.copyWith(
@@ -296,57 +427,12 @@ class _BudgetFormViewState extends State<BudgetFormView> {
 
               const SizedBox(height: 24),
 
-              // Periode anggaran
               _sectionTitle('Periode Anggaran'),
               const SizedBox(height: 10),
-
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: colorScheme.outlineVariant,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => _changeMonth(-1),
-                      icon: const Icon(Icons.chevron_left),
-                    ),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Text(
-                            DateFormatter.formatPeriodLabel(_monthKey),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            _monthKey,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => _changeMonth(1),
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                  ],
-                ),
-              ),
+              _buildPeriodSelector(theme, colorScheme),
 
               const SizedBox(height: 24),
 
-              // Kategori
               _sectionTitle('Kategori Pengeluaran'),
               const SizedBox(height: 10),
 
@@ -397,8 +483,15 @@ class _BudgetFormViewState extends State<BudgetFormView> {
                     _selectedCategoryId = value;
                   });
                 },
-                validator: (value) {
-                  if (value == null) return 'Pilih kategori pengeluaran';
+                validator: (_) {
+                  final isCategorySelected = categories.any(
+                    (category) => category.id == _selectedCategoryId,
+                  );
+
+                  if (!isCategorySelected) {
+                    return 'Pilih kategori pengeluaran';
+                  }
+
                   return null;
                 },
               ),
@@ -429,7 +522,6 @@ class _BudgetFormViewState extends State<BudgetFormView> {
 
               const SizedBox(height: 24),
 
-              // Nominal anggaran
               _sectionTitle('Batas Anggaran'),
               const SizedBox(height: 10),
 
@@ -459,7 +551,6 @@ class _BudgetFormViewState extends State<BudgetFormView> {
 
               const SizedBox(height: 24),
 
-              // Catatan
               _sectionTitle('Catatan'),
               const SizedBox(height: 10),
 
@@ -481,19 +572,14 @@ class _BudgetFormViewState extends State<BudgetFormView> {
 
               const SizedBox(height: 28),
 
-              // Tombol simpan
               SizedBox(
                 height: 52,
                 child: FilledButton.icon(
                   onPressed: _isSaving ? null : _submit,
-                  icon: Icon(
-                    _isEditing ? Icons.save_outlined : Icons.add,
-                  ),
+                  icon: Icon(_isEditing ? Icons.save_outlined : Icons.add),
                   label: Text(
                     _isEditing ? 'Simpan Perubahan' : 'Simpan Anggaran',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   style: FilledButton.styleFrom(
                     shape: RoundedRectangleBorder(
@@ -514,9 +600,8 @@ class _BudgetFormViewState extends State<BudgetFormView> {
   Widget _sectionTitle(String title) {
     return Text(
       title,
-      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-        fontWeight: FontWeight.bold,
-      ),
+      style: Theme.of(context).textTheme.titleSmall
+          ?.copyWith(fontWeight: FontWeight.bold),
     );
   }
 }
