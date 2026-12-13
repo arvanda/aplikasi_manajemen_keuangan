@@ -67,6 +67,7 @@ class BudgetViewModel extends ChangeNotifier {
     String? note,
   }) async {
     _actionError = null;
+
     try {
       await _repository.saveBudget(
         id: id,
@@ -76,10 +77,16 @@ class BudgetViewModel extends ChangeNotifier {
         monthKey: monthKey,
         note: note,
       );
+
       await loadBudgets(accountId: accountId, monthKey: monthKey);
+
       return true;
     } on AppException catch (e) {
       _actionError = e.message;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      _actionError = 'Terjadi kesalahan saat menyimpan anggaran: $e';
       notifyListeners();
       return false;
     }
