@@ -1,5 +1,6 @@
 import '../../../core/utils/date_formatter.dart';
 import '../../02_transactions/data/category_model.dart';
+import '../../02_transactions/data/transaction_model.dart';
 import '../data/report_sqlite_ds.dart';
 
 /// Repository untuk validasi `monthKey` (`YYYY-MM`) dan penyusunan laporan keuangan.
@@ -29,7 +30,7 @@ class ReportRepository {
     final results = await Future.wait([
       _dataSource.getDashboardSummary(
         accountId: accountId,
-        monthKey: cleanMonthKey,
+        period: cleanPeriod,
       ),
       _dataSource.getCategoryBreakdown(
         accountId: accountId,
@@ -49,11 +50,26 @@ class ReportRepository {
 
     return MonthlyReport(
       accountId: accountId,
-      monthKey: cleanMonthKey,
+      period: cleanPeriod,
+      summary: summary,
       totalIncome: summary.monthlyIncome,
       totalExpense: summary.monthlyExpense,
       expenseByCategory: expenseBreakdown,
       incomeByCategory: incomeBreakdown,
+    );
+  }
+
+  /// Mengambil hasil pencarian transaksi untuk laporan pada periode terpilih.
+  Future<List<TransactionModel>> searchTransactions({
+    required int accountId,
+    required String period,
+    String searchQuery = '',
+  }) {
+    DateFormatter.parsePeriod(period);
+    return _dataSource.searchTransactions(
+      accountId: accountId,
+      period: period.trim(),
+      searchQuery: searchQuery,
     );
   }
 }

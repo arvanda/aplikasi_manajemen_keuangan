@@ -5,6 +5,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/error/app_exception.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../02_transactions/data/category_model.dart';
+import '../../02_transactions/data/transaction_model.dart';
 
 /// Ringkasan saldo dan arus kas bulanan untuk tampilan dasbor.
 class DashboardSummary {
@@ -53,7 +54,8 @@ class CategoryBreakdown {
 /// Laporan keuangan lengkap untuk satu bulan (`YYYY-MM`).
 class MonthlyReport {
   final int accountId;
-  final String monthKey;
+  final String period;
+  final DashboardSummary summary;
   final double totalIncome;
   final double totalExpense;
   final List<CategoryBreakdown> expenseByCategory;
@@ -61,7 +63,8 @@ class MonthlyReport {
 
   const MonthlyReport({
     required this.accountId,
-    required this.monthKey,
+    required this.period,
+    required this.summary,
     required this.totalIncome,
     required this.totalExpense,
     required this.expenseByCategory,
@@ -190,6 +193,64 @@ class ReportSqliteDataSource {
         'Gagal mengambil rincian kategori laporan.',
         cause: e,
       );
+    }
+  }
+
+  /// Mencari transaksi pada [period] dari sumber SQLite lokal.
+  ///
+  /// Pencarian meliputi judul, catatan, serta nama kategori agar hasil yang
+  /// ditampilkan di halaman laporan tetap sesuai dengan data offline.
+  Future<List<TransactionModel>> searchTransactions({
+    required int accountId,
+    required String period,
+    String searchQuery = '',
+  }) async {
+    try {
+      final db = await _db;
+      final startMs = DateFormatter.startOfPeriod(
+        period,
+      ).millisecondsSinceEpoch;
+      final endMs = DateFormatter.endOfPeriodExclusive(
+        period,
+      ).millisecondsSinceEpoch;
+      final whereClauses = <String>[
+        't.${DbConstants.colAccountId} = ?',
+        't.${DbConstants.colTransactionDate} >= ?',
+        't.${DbConstants.colTransactionDate} < ?',
+      ];
+      final whereArgs = <Object?>[accountId, startMs, endMs];
+      final query = searchQuery.trim();
+
+      if (query.isNotEmpty) {
+        final escaped = query
+            .replaceAll(r'\', r'\\')
+            .replaceAll('%', r'\%')
+            .replaceAll('_', r'\_');
+        final pattern = '%$escaped%';
+        whereClauses.add(
+          "(t.${DbConstants.colTransactionTitle} LIKE ? ESCAPE '\\' "
+          "OR COALESCE(t.${DbConstants.colTransactionNote}, '') LIKE ? ESCAPE '\\' "
+          "OR c.${DbConstants.colCategoryName} LIKE ? ESCAPE '\\')",
+        );
+        whereArgs.addAll([pattern, pattern, pattern]);
+      }
+
+      final rows = await db.rawQuery('''
+        SELECT
+          t.*,
+          c.${DbConstants.colCategoryName} AS category_name,
+          c.${DbConstants.colCategoryIconName} AS category_icon_name,
+          c.${DbConstants.colCategoryColorHex} AS category_color_hex
+        FROM ${DbConstants.tableTransactions} t
+        LEFT JOIN ${DbConstants.tableCategories} c
+          ON c.${DbConstants.colId} = t.${DbConstants.colCategoryId}
+        WHERE ${whereClauses.join(' AND ')}
+        ORDER BY t.${DbConstants.colTransactionDate} DESC, t.${DbConstants.colId} DESC
+        ''', whereArgs);
+
+      return rows.map(TransactionModel.fromMap).toList();
+    } on DatabaseException catch (e) {
+      throw AppDatabaseException('Gagal mencari transaksi laporan.', cause: e);
     }
   }
 }

@@ -1,210 +1,432 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../app/routes.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatter.dart';
-import '../../../shared/widgets/error_banner_widget.dart';
-import '../../01_auth/viewmodel/account_viewmodel.dart';
-import '../../02_transactions/data/category_model.dart';
-import '../../02_transactions/viewmodel/transaction_viewmodel.dart';
-import '../../03_budgets/viewmodel/budget_viewmodel.dart';
+import '../../../shared/models/ui_state.dart';
+import '../data/report_sqlite_ds.dart';
 import '../viewmodel/report_viewmodel.dart';
 
-/// Halaman dasbor ringkasan saldo, pemasukan/pengeluaran bulan ini, dan transaksi terbaru.
-class DashboardSummaryView extends StatelessWidget {
-  const DashboardSummaryView({super.key});
+/// Ringkasan arus kas yang menggunakan data laporan dari SQLite lokal.
+///
+/// Letakkan halaman ini di bawah [ChangeNotifierProvider] untuk
+/// [ReportViewModel].
+class DashboardSummaryView extends StatefulWidget {
+  final int accountId;
+
+  const DashboardSummaryView({super.key, required this.accountId});
+
+  @override
+  State<DashboardSummaryView> createState() => _DashboardSummaryViewState();
+}
+
+class _DashboardSummaryViewState extends State<DashboardSummaryView> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<ReportViewModel>().loadReport(accountId: widget.accountId);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final accountVm = context.watch<AccountViewModel>();
-    final reportVm = context.watch<ReportViewModel>();
-    final txVm = context.watch<TransactionViewModel>();
-    final budgetVm = context.watch<BudgetViewModel>();
+    final viewModel = context.watch<ReportViewModel>();
+    final state = viewModel.dashboardState;
+    final summary = state.data;
 
-    final summaryState = reportVm.dashboardState;
-    final summary = summaryState.data;
-    final activeAccount = accountVm.activeAccount;
-
-    return RefreshIndicator(
-      onRefresh: () async {
-        final accountId = activeAccount?.id;
-        if (accountId == null) return;
-        final currentMonthKey = DateFormatter.toPeriod(DateTime.now());
-        await Future.wait([
-          accountVm.refreshBalance(),
-          reportVm.loadDashboardSummary(
-            accountId: accountId,
-            monthKey: currentMonthKey,
-          ),
-          txVm.loadTransactions(
-            accountId: accountId,
-            monthKey: currentMonthKey,
-          ),
-          budgetVm.loadBudgets(
-            accountId: accountId,
-            monthKey: currentMonthKey,
-          ),
-        ]);
-      },
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (summaryState.isError)
-            ErrorBannerWidget(
-              message: summaryState.errorMessage ?? 'Gagal memuat ringkasan.',
-            ),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    activeAccount?.name ?? 'Dompet Utama',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 6),
-                  const Text('Total Saldo'),
-                  const SizedBox(height: 4),
-                  Text(
-                    CurrencyFormatter.format(
-                      summary?.currentBalance ?? accountVm.currentBalance,
-                    ),
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _MetricTile(
-                          label: 'Pemasukan',
-                          amount: summary?.monthlyIncome ?? 0,
-                          color: AppTheme.incomeColor,
+    return Scaffold(
+      appBar: AppBar(title: const Text('Ringkasan')),
+      body: summary == null
+          ? _InitialReportState(
+              state: state,
+              onRetry: () => viewModel.loadReport(
+                accountId: widget.accountId,
+                force: true,
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: () => viewModel.loadReport(
+                accountId: widget.accountId,
+                force: true,
+              ),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                    sliver: SliverList(
+                      delegate: SliverChildListDelegate([
+                        if (state.isLoading)
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 12),
+                            child: LinearProgressIndicator(),
+                          ),
+                        _PeriodSelector(
+                          period: viewModel.selectedPeriod,
+                          onPrevious: () => viewModel.changePeriod(
+                            accountId: widget.accountId,
+                            monthDelta: -1,
+                          ),
+                          onNext: () => viewModel.changePeriod(
+                            accountId: widget.accountId,
+                            monthDelta: 1,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _MetricTile(
-                          label: 'Pengeluaran',
-                          amount: summary?.monthlyExpense ?? 0,
-                          color: AppTheme.expenseColor,
+                        const SizedBox(height: 20),
+                        _BalanceCard(summary: summary),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _AmountCard(
+                                label: 'Pemasukan',
+                                amount: summary.monthlyIncome,
+                                color: const Color(0xFF15803D),
+                                icon: Icons.south_west_rounded,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _AmountCard(
+                                label: 'Pengeluaran',
+                                amount: summary.monthlyExpense,
+                                color: const Color(0xFFC81E1E),
+                                icon: Icons.north_east_rounded,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 24),
+                        Text(
+                          'Pengeluaran per kategori',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 10),
+                        _CategorySection(
+                          reportState: viewModel.monthlyReportState,
+                        ),
+                        if (state.isError) ...[
+                          const SizedBox(height: 16),
+                          _InlineError(
+                            message: state.errorMessage!,
+                            onRetry: () => viewModel.loadReport(
+                              accountId: widget.accountId,
+                              force: true,
+                            ),
+                          ),
+                        ],
+                      ]),
+                    ),
                   ),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: () =>
-                Navigator.of(context).pushNamed(AppRoutes.transactionForm),
-            icon: const Icon(Icons.add),
-            label: const Text('Catat Transaksi Baru'),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'Status Anggaran Bulan Ini',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          if (budgetVm.budgets.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(14),
-                child: Text('Belum ada anggaran untuk bulan ini.'),
-              ),
-            )
-          else
-            for (final item in budgetVm.budgets.take(3))
-              Card(
-                child: ListTile(
-                  title: Text(item.categoryName),
-                  subtitle: LinearProgressIndicator(
-                    value: item.usageRatio.clamp(0.0, 1.0),
-                    color: item.isExceeded
-                        ? AppTheme.expenseColor
-                        : Theme.of(context).colorScheme.primary,
-                  ),
-                  trailing: Text(
-                    '${(item.usageRatio * 100).toStringAsFixed(0)}%',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
-          const SizedBox(height: 20),
-          Text(
-            'Transaksi Terbaru',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          if (txVm.transactions.isEmpty)
-            const Card(
-              child: Padding(
-                padding: EdgeInsets.all(14),
-                child: Text('Belum ada transaksi pada bulan ini.'),
-              ),
-            )
-          else
-            for (final tx in txVm.transactions.take(5))
-              Card(
-                child: ListTile(
-                  title: Text(tx.title),
-                  subtitle: Text(
-                    '${tx.categoryName ?? 'Kategori'} • ${DateFormatter.formatShort(tx.transactionDate)}',
-                  ),
-                  trailing: Text(
-                    '${tx.type == TransactionType.income ? '+' : '-'}${CurrencyFormatter.format(tx.amount)}',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: tx.type == TransactionType.income
-                          ? AppTheme.incomeColor
-                          : AppTheme.expenseColor,
-                    ),
-                  ),
-                ),
-              ),
-        ],
+    );
+  }
+}
+
+class _InitialReportState extends StatelessWidget {
+  final UiState<DashboardSummary> state;
+  final VoidCallback onRetry;
+
+  const _InitialReportState({required this.state, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.isLoading || state.isInitial) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off_outlined, size: 44),
+            const SizedBox(height: 12),
+            Text(
+              state.errorMessage ?? 'Ringkasan belum dapat dimuat.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Coba lagi'),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _MetricTile extends StatelessWidget {
-  final String label;
-  final double amount;
-  final Color color;
+class _PeriodSelector extends StatelessWidget {
+  final String period;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
 
-  const _MetricTile({
-    required this.label,
-    required this.amount,
-    required this.color,
+  const _PeriodSelector({
+    required this.period,
+    required this.onPrevious,
+    required this.onNext,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: TextStyle(color: color)),
-          const SizedBox(height: 4),
-          Text(
-            CurrencyFormatter.format(amount),
-            style: TextStyle(fontWeight: FontWeight.bold, color: color),
-          ),
-        ],
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        IconButton(
+          tooltip: 'Bulan sebelumnya',
+          onPressed: onPrevious,
+          icon: const Icon(Icons.chevron_left_rounded),
+        ),
+        Text(
+          _periodLabel(period),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        IconButton(
+          tooltip: 'Bulan berikutnya',
+          onPressed: onNext,
+          icon: const Icon(Icons.chevron_right_rounded),
+        ),
+      ],
+    );
+  }
+}
+
+class _BalanceCard extends StatelessWidget {
+  final DashboardSummary summary;
+
+  const _BalanceCard({required this.summary});
+
+  @override
+  Widget build(BuildContext context) {
+    const primary = Color(0xFF0F766E);
+    return Semantics(
+      label:
+          'Saldo saat ini ${CurrencyFormatter.format(summary.currentBalance)}',
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: primary,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Saldo saat ini',
+              style: TextStyle(color: Colors.white70),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              CurrencyFormatter.format(summary.currentBalance),
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Arus kas bersih bulan ini: ${CurrencyFormatter.format(summary.monthlyNet)}',
+              style: const TextStyle(color: Colors.white),
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+class _AmountCard extends StatelessWidget {
+  final String label;
+  final double amount;
+  final Color color;
+  final IconData icon;
+
+  const _AmountCard({
+    required this.label,
+    required this.amount,
+    required this.color,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: color),
+            const SizedBox(height: 10),
+            Text(label, style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 4),
+            Text(
+              CurrencyFormatter.format(amount),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: color,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CategorySection extends StatelessWidget {
+  final UiState<MonthlyReport> reportState;
+
+  const _CategorySection({required this.reportState});
+
+  @override
+  Widget build(BuildContext context) {
+    final report = reportState.data;
+    if (report == null || report.expenseByCategory.isEmpty) {
+      return const _EmptyMessage(
+        icon: Icons.pie_chart_outline_rounded,
+        message: 'Belum ada pengeluaran pada bulan ini.',
+      );
+    }
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            for (final breakdown in report.expenseByCategory) ...[
+              _CategoryBreakdownRow(breakdown: breakdown),
+              if (breakdown != report.expenseByCategory.last)
+                const Divider(height: 20),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryBreakdownRow extends StatelessWidget {
+  final CategoryBreakdown breakdown;
+
+  const _CategoryBreakdownRow({required this.breakdown});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Color(breakdown.colorHex);
+    return Column(
+      children: [
+        Row(
+          children: [
+            CircleAvatar(
+              radius: 16,
+              backgroundColor: color.withValues(alpha: 0.16),
+              child: Icon(Icons.category_outlined, color: color, size: 18),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(breakdown.categoryName)),
+            Text(CurrencyFormatter.format(breakdown.totalAmount)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: LinearProgressIndicator(
+                  value: breakdown.percentage / 100,
+                  minHeight: 6,
+                  color: color,
+                  backgroundColor: color.withValues(alpha: 0.14),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text('${breakdown.percentage.toStringAsFixed(0)}%'),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _InlineError extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+
+  const _InlineError({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: Theme.of(context).colorScheme.errorContainer,
+      child: ListTile(
+        leading: Icon(
+          Icons.error_outline_rounded,
+          color: Theme.of(context).colorScheme.onErrorContainer,
+        ),
+        title: Text(message),
+        trailing: IconButton(
+          tooltip: 'Coba lagi',
+          onPressed: onRetry,
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyMessage extends StatelessWidget {
+  final IconData icon;
+  final String message;
+
+  const _EmptyMessage({required this.icon, required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Center(
+          child: Column(
+            children: [
+              Icon(icon, size: 32),
+              const SizedBox(height: 8),
+              Text(message, textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _periodLabel(String period) {
+  final parsed = DateFormatter.parsePeriod(period);
+  const months = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+  return '${months[parsed.month - 1]} ${parsed.year}';
 }
