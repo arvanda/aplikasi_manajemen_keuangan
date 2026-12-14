@@ -53,7 +53,7 @@ void main() {
       }
       final december = await reports.getMonthlyReport(
         accountId: accountId,
-        period: '2026-12',
+        monthKey: '2026-12',
       );
       expect(december.totalExpense, 80);
       expect(december.netCashflow, -80);
@@ -66,7 +66,7 @@ void main() {
       expect(matches.map((tx) => tx.title), ['Diskon 50%']);
       final empty = await reports.getMonthlyReport(
         accountId: accountId,
-        period: '2026-11',
+        monthKey: '2026-11',
       );
       expect(empty.totalExpense, 0);
       expect(empty.summary.monthlyTransactionCount, 0);

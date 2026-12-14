@@ -337,7 +337,7 @@ void main() {
 
       await reportVm.loadMonthlyReport(
         accountId: accountId,
-        monthKey: '2026-12',
+        period: '2026-12',
       );
       expect(reportVm.monthlyReportState.isSuccess, isTrue);
       expect(reportVm.monthlyReportState.data?.totalExpense, 120000);

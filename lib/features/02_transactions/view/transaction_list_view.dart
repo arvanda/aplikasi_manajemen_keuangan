@@ -60,41 +60,103 @@ class _TransactionListViewState extends State<TransactionListView> {
   Widget build(BuildContext context) {
     final txVm = context.watch<TransactionViewModel>();
     final state = txVm.transactionsState;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Scaffold(
+      backgroundColor: colorScheme.surface,
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              border: Border(
+                bottom: BorderSide(
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                ),
+              ),
+            ),
             child: Column(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    IconButton(
-                      onPressed: () => _changeMonth(-1),
-                      icon: const Icon(Icons.chevron_left),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.45,
                     ),
-                    Text(
-                      DateFormatter.formatPeriodLabel(_monthKey),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    IconButton(
-                      onPressed: () => _changeMonth(1),
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                  ],
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        onPressed: () => _changeMonth(-1),
+                        icon: const Icon(Icons.chevron_left_rounded),
+                        style: IconButton.styleFrom(
+                          foregroundColor: colorScheme.onSurface,
+                        ),
+                      ),
+                      Text(
+                        DateFormatter.formatPeriodLabel(_monthKey),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => _changeMonth(1),
+                        icon: const Icon(Icons.chevron_right_rounded),
+                        style: IconButton.styleFrom(
+                          foregroundColor: colorScheme.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
                     hintText: 'Cari judul atau catatan...',
-                    prefixIcon: const Icon(Icons.search),
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    filled: true,
+                    fillColor: colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.35,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: colorScheme.outlineVariant.withValues(
+                          alpha: 0.4,
+                        ),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: colorScheme.primary,
+                        width: 1.5,
+                      ),
+                    ),
                     suffixIcon: _searchController.text.isEmpty
                         ? null
                         : IconButton(
-                            icon: const Icon(Icons.clear),
+                            icon: const Icon(Icons.clear_rounded),
                             onPressed: () {
                               _searchController.clear();
                               _reload();
@@ -103,7 +165,7 @@ class _TransactionListViewState extends State<TransactionListView> {
                   ),
                   onSubmitted: (_) => _reload(),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -111,6 +173,10 @@ class _TransactionListViewState extends State<TransactionListView> {
                       FilterChip(
                         label: const Text('Semua'),
                         selected: _selectedType == null,
+                        showCheckmark: false,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
                         onSelected: (_) {
                           setState(() => _selectedType = null);
                           _reload();
@@ -120,6 +186,21 @@ class _TransactionListViewState extends State<TransactionListView> {
                       FilterChip(
                         label: const Text('Pengeluaran'),
                         selected: _selectedType == TransactionType.expense,
+                        showCheckmark: false,
+                        selectedColor: AppTheme.expenseColor.withValues(
+                          alpha: 0.14,
+                        ),
+                        labelStyle: TextStyle(
+                          color: _selectedType == TransactionType.expense
+                              ? AppTheme.expenseColor
+                              : colorScheme.onSurface,
+                          fontWeight: _selectedType == TransactionType.expense
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
                         onSelected: (_) {
                           setState(
                             () => _selectedType = TransactionType.expense,
@@ -131,6 +212,21 @@ class _TransactionListViewState extends State<TransactionListView> {
                       FilterChip(
                         label: const Text('Pemasukan'),
                         selected: _selectedType == TransactionType.income,
+                        showCheckmark: false,
+                        selectedColor: AppTheme.incomeColor.withValues(
+                          alpha: 0.14,
+                        ),
+                        labelStyle: TextStyle(
+                          color: _selectedType == TransactionType.income
+                              ? AppTheme.incomeColor
+                              : colorScheme.onSurface,
+                          fontWeight: _selectedType == TransactionType.income
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
                         onSelected: (_) {
                           setState(
                             () => _selectedType = TransactionType.income,
@@ -171,9 +267,9 @@ class _TransactionListViewState extends State<TransactionListView> {
                   );
                 }
                 return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
                   itemCount: txVm.transactions.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final tx = txVm.transactions[index];
                     final isIncome = tx.type == TransactionType.income;
@@ -183,71 +279,124 @@ class _TransactionListViewState extends State<TransactionListView> {
                     final prefix = isIncome ? '+' : '-';
 
                     return Card(
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: color.withValues(alpha: 0.14),
-                          child: Icon(
-                            isIncome
-                                ? Icons.arrow_downward
-                                : Icons.arrow_upward,
-                            color: color,
+                      elevation: 0,
+                      margin: EdgeInsets.zero,
+                      color: colorScheme.surfaceContainerLowest,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(
+                          color: colorScheme.outlineVariant.withValues(
+                            alpha: 0.6,
                           ),
                         ),
-                        title: Text(tx.title),
-                        subtitle: Text(
-                          '${tx.categoryName ?? 'Kategori'} • ${DateFormatter.formatShort(tx.transactionDate)}',
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '$prefix${CurrencyFormatter.format(tx.amount)}',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: color,
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () async {
-                                if (tx.id == null) return;
-                                final ok = await showConfirmDialog(
-                                  context,
-                                  title: 'Hapus Transaksi',
-                                  message: 'Hapus transaksi "${tx.title}"?',
-                                );
-                                if (!ok || !context.mounted) return;
-                                await txVm.deleteTransaction(tx.id!);
-                                if (!context.mounted) return;
-                                final accountId = context
-                                    .read<AccountViewModel>()
-                                    .activeAccount
-                                    ?.id;
-                                if (accountId != null) {
-                                  await context
-                                      .read<AccountViewModel>()
-                                      .refreshBalance();
-                                  if (!context.mounted) return;
-                                  await context
-                                      .read<BudgetViewModel>()
-                                      .loadBudgets(
-                                        accountId: accountId,
-                                        monthKey: _monthKey,
-                                      );
-                                  if (!context.mounted) return;
-                                  await context
-                                      .read<ReportViewModel>()
-                                      .loadDashboardSummary(
-                                        accountId: accountId,
-                                      );
-                                }
-                              },
-                            ),
-                          ],
-                        ),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
                         onTap: () => Navigator.of(context).pushNamed(
                           AppRoutes.transactionForm,
                           arguments: tx,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: color.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  isIncome
+                                      ? Icons.arrow_downward_rounded
+                                      : Icons.arrow_upward_rounded,
+                                  color: color,
+                                  size: 22,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      tx.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${tx.categoryName ?? 'Kategori'} • ${DateFormatter.formatShort(tx.transactionDate)}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: colorScheme.onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '$prefix${CurrencyFormatter.format(tx.amount)}',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: color,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              IconButton(
+                                icon: Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: colorScheme.onSurfaceVariant,
+                                  size: 20,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () async {
+                                  if (tx.id == null) return;
+                                  final ok = await showConfirmDialog(
+                                    context,
+                                    title: 'Hapus Transaksi',
+                                    message: 'Hapus transaksi "${tx.title}"?',
+                                  );
+                                  if (!ok || !context.mounted) return;
+                                  await txVm.deleteTransaction(tx.id!);
+                                  if (!context.mounted) return;
+                                  final accountId = context
+                                      .read<AccountViewModel>()
+                                      .activeAccount
+                                      ?.id;
+                                  if (accountId != null) {
+                                    await context
+                                        .read<AccountViewModel>()
+                                        .refreshBalance();
+                                    if (!context.mounted) return;
+                                    await context
+                                        .read<BudgetViewModel>()
+                                        .loadBudgets(
+                                          accountId: accountId,
+                                          monthKey: _monthKey,
+                                        );
+                                    if (!context.mounted) return;
+                                    await context
+                                        .read<ReportViewModel>()
+                                        .loadDashboardSummary(
+                                          accountId: accountId,
+                                        );
+                                  }
+                                },
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     );
@@ -259,9 +408,10 @@ class _TransactionListViewState extends State<TransactionListView> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         onPressed: () =>
             Navigator.of(context).pushNamed(AppRoutes.transactionForm),
-        child: const Icon(Icons.add),
+        child: const Icon(Icons.add_rounded),
       ),
     );
   }
