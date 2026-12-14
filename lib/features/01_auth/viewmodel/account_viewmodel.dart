@@ -131,8 +131,42 @@ class AccountViewModel extends ChangeNotifier {
 
   Future<bool> deleteAccount(int accountId) async {
     _actionError = null;
+    if (accounts.length <= 1) {
+      _actionError = 'Minimal harus tersisa satu dompet atau profil aktif.';
+      notifyListeners();
+      return false;
+    }
     try {
       await _repository.deleteAccount(accountId);
+      await initialize();
+      return true;
+    } on AppException catch (e) {
+      _actionError = e.message;
+      notifyListeners();
+      return false;
+    }
+  }
+  /// Menghapus seluruh dompet/profil lokal & membuat ulang profil default kosong (untuk Hapus Akun Permanen).
+  Future<bool> resetAllLocalAccounts() async {
+    _actionError = null;
+    try {
+      // Buat profil default baru terlebih dahulu agar repository tetap valid
+      await _repository.createAccount(
+        name: 'Dompet Utama',
+        email: null,
+        initialBalance: 0.0,
+        setAsActive: true,
+      );
+
+      final all = await _repository.getAccounts();
+      // Hapus semua akun lama kecuali yang baru saja dibuat (id terakhir)
+      final defaultAccount = all.last;
+      for (final acc in all) {
+        if (acc.id != null && acc.id != defaultAccount.id) {
+          await _repository.deleteAccount(acc.id!);
+        }
+      }
+
       await initialize();
       return true;
     } on AppException catch (e) {

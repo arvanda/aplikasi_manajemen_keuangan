@@ -3,7 +3,7 @@ import '../../02_transactions/data/category_model.dart';
 import '../../02_transactions/data/transaction_model.dart';
 import '../data/report_sqlite_ds.dart';
 
-/// Repository untuk validasi periode `YYYY-MM` dan penyusunan laporan keuangan.
+/// Repository untuk validasi `monthKey` (`YYYY-MM`) dan penyusunan laporan keuangan.
 class ReportRepository {
   final ReportSqliteDataSource _dataSource;
 
@@ -11,21 +11,21 @@ class ReportRepository {
 
   Future<DashboardSummary> getDashboardSummary({
     required int accountId,
-    required String period,
+    required String monthKey,
   }) {
-    DateFormatter.parsePeriod(period);
+    DateFormatter.parsePeriod(monthKey);
     return _dataSource.getDashboardSummary(
       accountId: accountId,
-      period: period.trim(),
+      monthKey: monthKey.trim(),
     );
   }
 
   Future<MonthlyReport> getMonthlyReport({
     required int accountId,
-    required String period,
+    required String monthKey,
   }) async {
-    DateFormatter.parsePeriod(period);
-    final cleanPeriod = period.trim();
+    DateFormatter.parsePeriod(monthKey);
+    final cleanMonthKey = monthKey.trim();
 
     final results = await Future.wait([
       _dataSource.getDashboardSummary(
@@ -34,12 +34,12 @@ class ReportRepository {
       ),
       _dataSource.getCategoryBreakdown(
         accountId: accountId,
-        period: cleanPeriod,
+        monthKey: cleanMonthKey,
         type: TransactionType.expense,
       ),
       _dataSource.getCategoryBreakdown(
         accountId: accountId,
-        period: cleanPeriod,
+        monthKey: cleanMonthKey,
         type: TransactionType.income,
       ),
     ]);

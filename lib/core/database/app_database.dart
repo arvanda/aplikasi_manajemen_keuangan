@@ -5,14 +5,12 @@ import '../constants/app_constants.dart';
 import '../constants/db_constants.dart';
 import '../error/app_exception.dart';
 
-/// Pengelola database SQLite lokal untuk akun, kategori, transaksi, dan anggaran.
+/// Pengelola database SQLite lokal yang selaras dengan skema `manajemen_aplikasi_keuangan`.
 class AppDatabase {
   AppDatabase._internal([this._customFactory, this._customPath]);
 
-  /// Singleton untuk dipakai aplikasi saat runtime.
   static final AppDatabase instance = AppDatabase._internal();
 
-  /// Instance terisolasi (misal `sqflite_common_ffi` in-memory) untuk unit test.
   factory AppDatabase.forTesting(
     DatabaseFactory factory, {
     String path = inMemoryDatabasePath,
@@ -63,7 +61,6 @@ class AppDatabase {
   }
 
   Future<void> _onConfigure(Database db) async {
-    // Wajib diaktifkan per koneksi agar constraint FOREIGN KEY berjalan di SQLite.
     await db.execute('PRAGMA foreign_keys = ON');
   }
 
@@ -120,7 +117,7 @@ class AppDatabase {
         ${DbConstants.colAccountId} INTEGER NOT NULL,
         ${DbConstants.colCategoryId} INTEGER NOT NULL,
         ${DbConstants.colBudgetAmountLimit} REAL NOT NULL CHECK (${DbConstants.colBudgetAmountLimit} > 0),
-        ${DbConstants.colBudgetPeriod} TEXT NOT NULL CHECK (length(${DbConstants.colBudgetPeriod}) = 7 AND ${DbConstants.colBudgetPeriod} LIKE '____-__'),
+        ${DbConstants.colBudgetMonthKey} TEXT NOT NULL CHECK (length(${DbConstants.colBudgetMonthKey}) = 7 AND ${DbConstants.colBudgetMonthKey} LIKE '____-__'),
         ${DbConstants.colBudgetNote} TEXT,
         ${DbConstants.colCreatedAt} INTEGER NOT NULL,
         ${DbConstants.colUpdatedAt} INTEGER NOT NULL,
@@ -129,8 +126,8 @@ class AppDatabase {
           ON DELETE CASCADE,
         FOREIGN KEY (${DbConstants.colCategoryId})
           REFERENCES ${DbConstants.tableCategories}(${DbConstants.colId})
-          ON DELETE CASCADE,
-        UNIQUE(${DbConstants.colAccountId}, ${DbConstants.colCategoryId}, ${DbConstants.colBudgetPeriod})
+          ON DELETE RESTRICT,
+        UNIQUE(${DbConstants.colCategoryId}, ${DbConstants.colBudgetMonthKey})
       )
     ''');
 
@@ -139,8 +136,8 @@ class AppDatabase {
       ON ${DbConstants.tableTransactions} (${DbConstants.colAccountId}, ${DbConstants.colTransactionDate} DESC)
     ''');
     await db.execute('''
-      CREATE INDEX idx_budgets_account_period
-      ON ${DbConstants.tableBudgets} (${DbConstants.colAccountId}, ${DbConstants.colBudgetPeriod})
+      CREATE INDEX idx_budgets_account_month
+      ON ${DbConstants.tableBudgets} (${DbConstants.colAccountId}, ${DbConstants.colBudgetMonthKey})
     ''');
 
     await _seedInitialData(db);
@@ -178,7 +175,6 @@ class AppDatabase {
   }
 
   static const List<Map<String, Object>> _defaultCategories = [
-    // Kategori pengeluaran
     {
       DbConstants.colCategoryName: 'Makanan & Minuman',
       DbConstants.colCategoryType: 'expense',
@@ -227,7 +223,6 @@ class AppDatabase {
       DbConstants.colCategoryIconName: 'more_horiz',
       DbConstants.colCategoryColorHex: 0xFF90A4AE,
     },
-    // Kategori pemasukan
     {
       DbConstants.colCategoryName: 'Gaji',
       DbConstants.colCategoryType: 'income',

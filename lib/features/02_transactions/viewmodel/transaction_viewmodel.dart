@@ -17,7 +17,7 @@ class TransactionViewModel extends ChangeNotifier {
   String? _actionError;
 
   int? _selectedAccountId;
-  String? _selectedPeriod;
+  String? _selectedMonthKey;
   TransactionType? _filterType;
   int? _filterCategoryId;
   String? _searchQuery;
@@ -27,6 +27,7 @@ class TransactionViewModel extends ChangeNotifier {
       _transactionsState.data ?? const [];
   List<CategoryModel> get categories => _categories;
   String? get actionError => _actionError;
+  String? get selectedMonthKey => _selectedMonthKey;
 
   List<CategoryModel> categoriesByType(TransactionType type) =>
       _categories.where((c) => c.type == type).toList();
@@ -43,13 +44,13 @@ class TransactionViewModel extends ChangeNotifier {
 
   Future<void> loadTransactions({
     required int accountId,
-    String? period,
+    String? monthKey,
     TransactionType? type,
     int? categoryId,
     String? searchQuery,
   }) async {
     _selectedAccountId = accountId;
-    _selectedPeriod = period;
+    _selectedMonthKey = monthKey;
     _filterType = type;
     _filterCategoryId = categoryId;
     _searchQuery = searchQuery;
@@ -63,7 +64,7 @@ class TransactionViewModel extends ChangeNotifier {
     try {
       final items = await _repository.getTransactions(
         accountId: accountId,
-        period: period,
+        monthKey: monthKey,
         type: type,
         categoryId: categoryId,
         searchQuery: searchQuery,
@@ -181,7 +182,7 @@ class TransactionViewModel extends ChangeNotifier {
   Future<void> _reloadCurrentFilter({required int fallbackAccountId}) async {
     await loadTransactions(
       accountId: _selectedAccountId ?? fallbackAccountId,
-      period: _selectedPeriod,
+      monthKey: _selectedMonthKey,
       type: _filterType,
       categoryId: _filterCategoryId,
       searchQuery: _searchQuery,
