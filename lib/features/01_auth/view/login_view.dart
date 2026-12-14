@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -73,8 +74,8 @@ class _LoginViewState extends State<LoginView> {
     });
 
     try {
-      // JALUR 1: Login Real via Firebase Auth (jika input adalah email)
-      if (identifier.contains('@')) {
+      // JALUR 1: Login Real via Firebase Auth (jika input adalah email dan Firebase aktif)
+      if (identifier.contains('@') && Firebase.apps.isNotEmpty) {
         if (passwordPin.isEmpty) {
           setState(() => _localError = 'Kata sandi wajib diisi untuk login email.');
           return;
@@ -124,7 +125,8 @@ class _LoginViewState extends State<LoginView> {
       // JALUR 2: Fallback akun lokal lama (tanpa '@') di SQLite
       AccountModel? matchedLocal;
       for (final acc in vm.accounts) {
-        if (acc.name.toLowerCase() == identifier.toLowerCase()) {
+        if (acc.name.toLowerCase() == identifier.toLowerCase() ||
+            (acc.email ?? '').toLowerCase() == identifier.toLowerCase()) {
           matchedLocal = acc;
           break;
         }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -89,15 +90,17 @@ class _RegisterViewState extends State<RegisterView> {
     });
 
     try {
-      // 1. Daftarkan akun ke Firebase Authentication
-      final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+      // 1. Daftarkan akun ke Firebase Authentication (jika Firebase aktif)
+      if (Firebase.apps.isNotEmpty) {
+        final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+          email: email,
+          password: password,
+        );
 
-      // Simpan displayName di Firebase & kirim email verifikasi ke inbox asli
-      await credential.user?.updateDisplayName(name);
-      await credential.user?.sendEmailVerification();
+        // Simpan displayName di Firebase & kirim email verifikasi ke inbox asli
+        await credential.user?.updateDisplayName(name);
+        await credential.user?.sendEmailVerification();
+      }
 
       // 2. Buat atau sinkronkan profil lokal di SQLite (tanpa langsung diaktifkan)
       final existing = vm.accounts.where(
@@ -133,7 +136,9 @@ class _RegisterViewState extends State<RegisterView> {
       }
 
       // 3. Logout sesi otomatis Firebase agar user login manual terlebih dahulu
-      await FirebaseAuth.instance.signOut();
+      if (Firebase.apps.isNotEmpty) {
+        await FirebaseAuth.instance.signOut();
+      }
 
       if (!mounted) return;
 

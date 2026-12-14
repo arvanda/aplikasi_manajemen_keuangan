@@ -98,6 +98,11 @@ class _DashboardSummaryViewState extends State<DashboardSummaryView> {
                             ),
                           ],
                         ),
+                        const SizedBox(height: 16),
+                        _CashflowBarChart(
+                          income: summary.monthlyIncome,
+                          expense: summary.monthlyExpense,
+                        ),
                         const SizedBox(height: 24),
                         Text(
                           'Pengeluaran per kategori',
@@ -159,6 +164,138 @@ class _InitialReportState extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _CashflowBarChart extends StatelessWidget {
+  final double income;
+  final double expense;
+
+  const _CashflowBarChart({required this.income, required this.expense});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final total = income + expense;
+    final maxVal = income > expense ? income : expense;
+    final incomeRatio = maxVal > 0 ? (income / maxVal).clamp(0.0, 1.0) : 0.0;
+    final expenseRatio = maxVal > 0 ? (expense / maxVal).clamp(0.0, 1.0) : 0.0;
+    final incomePct = total > 0 ? (income / total * 100).round() : 0;
+    final expensePct = total > 0 ? (expense / total * 100).round() : 0;
+
+    return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Grafik Arus Kas',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  total > 0 ? '$incomePct% vs $expensePct%' : 'Belum ada data',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _BarRow(
+              label: 'Pemasukan',
+              amount: income,
+              ratio: incomeRatio,
+              color: const Color(0xFF15803D),
+            ),
+            const SizedBox(height: 12),
+            _BarRow(
+              label: 'Pengeluaran',
+              amount: expense,
+              ratio: expenseRatio,
+              color: const Color(0xFFC81E1E),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BarRow extends StatelessWidget {
+  final String label;
+  final double amount;
+  final double ratio;
+  final Color color;
+
+  const _BarRow({
+    required this.label,
+    required this.amount,
+    required this.ratio,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              CurrencyFormatter.format(amount),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            height: 12,
+            width: double.infinity,
+            color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+            child: FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: ratio,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
