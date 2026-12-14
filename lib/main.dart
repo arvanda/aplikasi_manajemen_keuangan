@@ -1,8 +1,13 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
+import 'app/app.dart';
 import 'core/database/app_database.dart';
+import 'firebase_options.dart';
 import 'features/01_auth/data/account_sqlite_ds.dart';
 import 'features/01_auth/repository/account_repository.dart';
 import 'features/04_reports/data/report_sqlite_ds.dart';
@@ -11,9 +16,19 @@ import 'features/04_reports/view/dashboard_summary_view.dart';
 import 'features/04_reports/view/monthly_report_view.dart';
 import 'features/04_reports/viewmodel/report_viewmodel.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const KasKuReportsApp());
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } on UnsupportedError {
+    // Firebase belum dikonfigurasi untuk platform ini (misalnya Web).
+  }
+  if (kIsWeb) {
+    databaseFactory = databaseFactoryFfiWeb;
+  }
+  runApp(const FinanceApp());
 }
 
 /// Entry point sementara modul laporan hingga navigasi tim selesai digabung.
@@ -27,16 +42,7 @@ class KasKuReportsApp extends StatelessWidget {
       title: 'KasKu',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorScheme: colors, useMaterial3: true),
-      home: kIsWeb
-          ? const Scaffold(
-              body: Center(
-                child: Text(
-                  'Penyimpanan lokal untuk web belum tersedia. Jalankan aplikasi di Android atau macOS.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            )
-          : const _ReportsHome(),
+      home: const _ReportsHome(),
     );
   }
 }
