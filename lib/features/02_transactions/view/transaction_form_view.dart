@@ -141,28 +141,71 @@ class _TransactionFormViewState extends State<TransactionFormView> {
       _selectedCategoryId = categories.first.id;
     }
 
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final inputDecoration = InputDecoration(
+      filled: true,
+      fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+        ),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: colorScheme.error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: colorScheme.error, width: 1.5),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    );
+
     return Scaffold(
+      backgroundColor: colorScheme.surface,
       appBar: AppBar(
-        title: Text(_isEditing ? 'Ubah Transaksi' : 'Tambah Transaksi'),
+        centerTitle: true,
+        title: Text(
+          _isEditing ? 'Ubah Transaksi' : 'Tambah Transaksi',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
       body: LoadingOverlay(
         isLoading: _isSaving,
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
             children: [
               SegmentedButton<TransactionType>(
+                style: SegmentedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
                 segments: const [
                   ButtonSegment(
                     value: TransactionType.expense,
                     label: Text('Pengeluaran'),
-                    icon: Icon(Icons.arrow_upward),
+                    icon: Icon(Icons.arrow_upward_rounded),
                   ),
                   ButtonSegment(
                     value: TransactionType.income,
                     label: Text('Pemasukan'),
-                    icon: Icon(Icons.arrow_downward),
+                    icon: Icon(Icons.arrow_downward_rounded),
                   ),
                 ],
                 selected: {_selectedType},
@@ -173,10 +216,13 @@ class _TransactionFormViewState extends State<TransactionFormView> {
                   });
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               DropdownButtonFormField<int>(
                 initialValue: _selectedCategoryId,
-                decoration: const InputDecoration(labelText: 'Kategori'),
+                decoration: inputDecoration.copyWith(
+                  labelText: 'Kategori',
+                  prefixIcon: const Icon(Icons.category_outlined),
+                ),
                 items: categories
                     .map(
                       (c) => DropdownMenuItem(value: c.id, child: Text(c.name)),
@@ -186,19 +232,28 @@ class _TransactionFormViewState extends State<TransactionFormView> {
                     setState(() => _selectedCategoryId = value),
                 validator: (v) => v == null ? 'Pilih kategori' : null,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _titleController,
-                decoration: const InputDecoration(labelText: 'Judul Transaksi'),
+                decoration: inputDecoration.copyWith(
+                  labelText: 'Judul Transaksi',
+                  prefixIcon: const Icon(Icons.edit_note_rounded),
+                ),
                 validator: (v) => (v == null || v.trim().isEmpty)
                     ? 'Judul transaksi wajib diisi'
                     : null,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _amountController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Nominal (Rp)'),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+                decoration: inputDecoration.copyWith(
+                  labelText: 'Nominal (Rp)',
+                  prefixIcon: const Icon(Icons.payments_outlined),
+                ),
                 validator: (v) {
                   final amount = CurrencyFormatter.tryParse(v ?? '');
                   if (amount == null || amount <= 0) {
@@ -207,30 +262,94 @@ class _TransactionFormViewState extends State<TransactionFormView> {
                   return null;
                 },
               ),
-              const SizedBox(height: 12),
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: Theme.of(context).colorScheme.outline),
-                ),
-                leading: const Icon(Icons.calendar_today),
-                title: const Text('Tanggal Transaksi'),
-                subtitle: Text(DateFormatter.formatMedium(_selectedDate)),
+              const SizedBox(height: 14),
+              InkWell(
+                borderRadius: BorderRadius.circular(14),
                 onTap: _pickDate,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.35,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: colorScheme.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          Icons.calendar_today_rounded,
+                          color: colorScheme.primary,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Tanggal Transaksi',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              DateFormatter.formatMedium(_selectedDate),
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _noteController,
                 maxLines: 3,
-                decoration: const InputDecoration(
+                decoration: inputDecoration.copyWith(
                   labelText: 'Catatan (Opsional)',
+                  prefixIcon: const Icon(Icons.notes_rounded),
+                  alignLabelWithHint: true,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
                 onPressed: _submit,
-                child: Text(_isEditing ? 'Simpan Perubahan' : 'Simpan'),
+                child: Text(
+                  _isEditing ? 'Simpan Perubahan' : 'Simpan',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                  ),
+                ),
               ),
             ],
           ),

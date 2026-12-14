@@ -87,13 +87,6 @@ class _HomeShellState extends State<HomeShell> {
 
   static const _titles = ['Dasbor', 'Transaksi', 'Anggaran', 'Laporan'];
 
-  static const _pages = [
-    DashboardSummaryView(),
-    TransactionListView(),
-    BudgetListView(),
-    MonthlyReportView(),
-  ];
-
   void _syncAccountData(int? accountId) {
     if (accountId == null || accountId == _loadedAccountId) return;
     _loadedAccountId = accountId;
@@ -108,15 +101,23 @@ class _HomeShellState extends State<HomeShell> {
         monthKey: monthKey,
       );
       context.read<ReportViewModel>()
-        ..loadDashboardSummary(accountId: accountId, monthKey: monthKey)
-        ..loadMonthlyReport(accountId: accountId, monthKey: monthKey);
+        ..loadDashboardSummary(accountId: accountId, period: monthKey)
+        ..loadMonthlyReport(accountId: accountId, period: monthKey);
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final accountVm = context.watch<AccountViewModel>();
+    final accountId = accountVm.activeAccount?.id ?? 1;
     _syncAccountData(accountVm.activeAccount?.id);
+
+    final pages = [
+      DashboardSummaryView(accountId: accountId),
+      const TransactionListView(),
+      const BudgetListView(),
+      MonthlyReportView(accountId: accountId),
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -136,7 +137,7 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      body: _pages[_selectedIndex],
+      body: pages[_selectedIndex],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) =>

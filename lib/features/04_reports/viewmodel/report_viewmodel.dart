@@ -68,7 +68,7 @@ class ReportViewModel extends ChangeNotifier {
     try {
       final reportFuture = _repository.getMonthlyReport(
         accountId: accountId,
-        monthKey: targetMonthKey,
+        monthKey: targetPeriod,
       );
       final searchFuture = _repository.searchTransactions(
         accountId: accountId,

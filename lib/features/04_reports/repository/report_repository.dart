@@ -30,7 +30,7 @@ class ReportRepository {
     final results = await Future.wait([
       _dataSource.getDashboardSummary(
         accountId: accountId,
-        period: cleanPeriod,
+        monthKey: cleanMonthKey,
       ),
       _dataSource.getCategoryBreakdown(
         accountId: accountId,
@@ -50,7 +50,7 @@ class ReportRepository {
 
     return MonthlyReport(
       accountId: accountId,
-      period: cleanPeriod,
+      period: cleanMonthKey,
       summary: summary,
       totalIncome: summary.monthlyIncome,
       totalExpense: summary.monthlyExpense,
